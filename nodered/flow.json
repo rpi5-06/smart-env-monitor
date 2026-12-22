@@ -1,0 +1,622 @@
+[
+  {
+    "id": "envmon_tab_env",
+    "type": "tab",
+    "label": "Smart Env Monitor",
+    "disabled": false,
+    "info": "期末專題 Node-RED 儀表板\n請把所有 MQTT topic 的 final00 改成自己的組別"
+  },
+  {
+    "id": "envmon_brk",
+    "type": "mqtt-broker",
+    "name": "test.mosquitto.org",
+    "broker": "test.mosquitto.org",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "envmon_base",
+    "type": "ui-base",
+    "name": "Env Dashboard",
+    "path": "/dashboard",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "navigationStyle": "default"
+  },
+  {
+    "id": "envmon_theme",
+    "type": "ui-theme",
+    "name": "Default Theme",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#0094CE",
+      "bgPage": "#eeeeee",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "envmon_page",
+    "type": "ui-page",
+    "name": "環境監測",
+    "ui": "envmon_base",
+    "path": "/monitor",
+    "icon": "home",
+    "layout": "grid",
+    "theme": "envmon_theme",
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "envmon_g_now",
+    "type": "ui-group",
+    "name": "即時數值",
+    "page": "envmon_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "envmon_g_ctrl",
+    "type": "ui-group",
+    "name": "遠端控制",
+    "page": "envmon_page",
+    "width": "6",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "envmon_g_chart",
+    "type": "ui-group",
+    "name": "溫溼度趨勢（最近 1 小時）",
+    "page": "envmon_page",
+    "width": "12",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "envmon_in_tel",
+    "type": "mqtt in",
+    "z": "envmon_tab_env",
+    "name": "telemetry",
+    "topic": "yzu/aiot/final00/telemetry",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "envmon_brk",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 120,
+    "wires": [
+      [
+        "envmon_fn_split"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_fn_split",
+    "type": "function",
+    "z": "envmon_tab_env",
+    "name": "拆解資料",
+    "func": "const d = msg.payload;\nif (typeof d !== \"object\" || d.temp === undefined) return null;\nconst status = d.alarm ? `⚠️ 警報：${d.reasons.join(\", \")}${d.muted ? \"（已靜音）\" : \"\"}` : \"✅ 正常\";\nreturn [\n  {payload: d.temp},\n  {payload: d.humi},\n  [{topic: \"溫度 (°C)\", payload: d.temp}, {topic: \"濕度 (%)\", payload: d.humi}],\n  {payload: status},\n  {payload: `${d.heat_index} °C（${d.level}）`},\n  {payload: `溫度 > ${d.temp_high} °C、濕度 > ${d.humi_high} %`}\n];",
+    "outputs": 6,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 120,
+    "wires": [
+      [
+        "envmon_g_temp"
+      ],
+      [
+        "envmon_g_humi"
+      ],
+      [
+        "envmon_chart"
+      ],
+      [
+        "envmon_t_status"
+      ],
+      [
+        "envmon_t_hi"
+      ],
+      [
+        "envmon_t_limit"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_g_temp",
+    "type": "ui-gauge",
+    "z": "envmon_tab_env",
+    "name": "溫度",
+    "group": "envmon_g_now",
+    "order": 1,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "rounded",
+    "title": "溫度",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "28",
+        "color": "#ffc800"
+      },
+      {
+        "from": "32",
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 560,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "envmon_g_humi",
+    "type": "ui-gauge",
+    "z": "envmon_tab_env",
+    "name": "濕度",
+    "group": "envmon_g_now",
+    "order": 2,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "rounded",
+    "title": "濕度",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "70",
+        "color": "#ffc800"
+      },
+      {
+        "from": "80",
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 560,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "envmon_chart",
+    "type": "ui-chart",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_chart",
+    "name": "趨勢圖",
+    "label": "溫溼度",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": true,
+    "removeOlder": "1",
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ea5353",
+      "#0094ce",
+      "#ffc800",
+      "#5cd65c",
+      "#a347e1",
+      "#ff7f0e",
+      "#ff9896",
+      "#c49c94",
+      "#7f7f7f"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 12,
+    "height": 6,
+    "className": "",
+    "interpolation": "linear",
+    "x": 560,
+    "y": 120,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "envmon_t_status",
+    "type": "ui-text",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_now",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "name": "狀態",
+    "label": "狀態",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "className": "",
+    "x": 560,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "envmon_t_hi",
+    "type": "ui-text",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_now",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "name": "體感溫度",
+    "label": "體感溫度",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "className": "",
+    "x": 560,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "envmon_t_limit",
+    "type": "ui-text",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_now",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "name": "目前門檻",
+    "label": "目前門檻",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "className": "",
+    "x": 560,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "envmon_in_status",
+    "type": "mqtt in",
+    "z": "envmon_tab_env",
+    "name": "status",
+    "topic": "yzu/aiot/final00/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "envmon_brk",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "envmon_t_online"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_t_online",
+    "type": "ui-text",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_now",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "name": "裝置連線",
+    "label": "裝置連線",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "className": "",
+    "x": 560,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "envmon_in_event",
+    "type": "mqtt in",
+    "z": "envmon_tab_env",
+    "name": "event",
+    "topic": "yzu/aiot/final00/event",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "envmon_brk",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 340,
+    "wires": [
+      [
+        "envmon_dbg_event"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_dbg_event",
+    "type": "debug",
+    "z": "envmon_tab_env",
+    "name": "事件",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 560,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "envmon_s_temp",
+    "type": "ui-slider",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_ctrl",
+    "name": "溫度門檻 (°C)",
+    "label": "溫度門檻 (°C)",
+    "tooltip": "",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "outs": "end",
+    "topic": "",
+    "topicType": "str",
+    "thumbLabel": "always",
+    "showTicks": "always",
+    "min": 20,
+    "max": 40,
+    "step": 0.5,
+    "className": "",
+    "iconPrepend": "",
+    "iconAppend": "",
+    "color": "",
+    "colorTrack": "",
+    "colorThumb": "",
+    "x": 130,
+    "y": 420,
+    "wires": [
+      [
+        "envmon_fn_t"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_fn_t",
+    "type": "function",
+    "z": "envmon_tab_env",
+    "name": "包裝指令",
+    "func": "msg.payload = {value: msg.payload, source: \"dashboard\", sent_ts: Date.now() / 1000};\nreturn msg;",
+    "outputs": 1,
+    "x": 330,
+    "y": 420,
+    "wires": [
+      [
+        "envmon_o_temp"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_o_temp",
+    "type": "mqtt out",
+    "z": "envmon_tab_env",
+    "name": "cmd/temp_high",
+    "topic": "yzu/aiot/final00/cmd/temp_high",
+    "qos": "1",
+    "retain": "false",
+    "broker": "envmon_brk",
+    "x": 560,
+    "y": 420,
+    "wires": []
+  },
+  {
+    "id": "envmon_s_humi",
+    "type": "ui-slider",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_ctrl",
+    "name": "濕度門檻 (%)",
+    "label": "濕度門檻 (%)",
+    "tooltip": "",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "outs": "end",
+    "topic": "",
+    "topicType": "str",
+    "thumbLabel": "always",
+    "showTicks": "always",
+    "min": 40,
+    "max": 95,
+    "step": 1,
+    "className": "",
+    "iconPrepend": "",
+    "iconAppend": "",
+    "color": "",
+    "colorTrack": "",
+    "colorThumb": "",
+    "x": 130,
+    "y": 460,
+    "wires": [
+      [
+        "envmon_fn_h"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_fn_h",
+    "type": "function",
+    "z": "envmon_tab_env",
+    "name": "包裝指令",
+    "func": "msg.payload = {value: msg.payload, source: \"dashboard\", sent_ts: Date.now() / 1000};\nreturn msg;",
+    "outputs": 1,
+    "x": 330,
+    "y": 460,
+    "wires": [
+      [
+        "envmon_o_humi"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_o_humi",
+    "type": "mqtt out",
+    "z": "envmon_tab_env",
+    "name": "cmd/humi_high",
+    "topic": "yzu/aiot/final00/cmd/humi_high",
+    "qos": "1",
+    "retain": "false",
+    "broker": "envmon_brk",
+    "x": 560,
+    "y": 460,
+    "wires": []
+  },
+  {
+    "id": "envmon_b_mute",
+    "type": "ui-button",
+    "z": "envmon_tab_env",
+    "group": "envmon_g_ctrl",
+    "name": "靜音",
+    "label": "🔕 警報靜音",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"source\":\"dashboard\"}",
+    "payloadType": "json",
+    "topic": "",
+    "topicType": "str",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 130,
+    "y": 500,
+    "wires": [
+      [
+        "envmon_o_mute"
+      ]
+    ]
+  },
+  {
+    "id": "envmon_o_mute",
+    "type": "mqtt out",
+    "z": "envmon_tab_env",
+    "name": "cmd/mute",
+    "topic": "yzu/aiot/final00/cmd/mute",
+    "qos": "1",
+    "retain": "false",
+    "broker": "envmon_brk",
+    "x": 560,
+    "y": 500,
+    "wires": []
+  }
+]

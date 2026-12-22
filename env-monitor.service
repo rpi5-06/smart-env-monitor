@@ -1,0 +1,18 @@
+# 開機自動執行 main.py
+# 安裝：sudo cp env-monitor.service /etc/systemd/system/
+#       sudo systemctl daemon-reload && sudo systemctl enable --now env-monitor
+# 查看：journalctl -u env-monitor -f
+[Unit]
+Description=Smart Env Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rpi5-06
+WorkingDirectory=/home/rpi5-06/workspace/final_project
+ExecStart=/home/rpi5-06/workspace/final_project/venv/bin/python main.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
