@@ -1,0 +1,16 @@
+# 機密資料：絕對不要上傳
+.env
+certs/*
+!certs/README.md
+*.pem
+*.key
+*.crt
+
+# 執行產生的資料
+data/
+tests/results/
+__pycache__/
+venv/
+*.pyc
+.lgd-nfy0
+main_v1_backup.py
